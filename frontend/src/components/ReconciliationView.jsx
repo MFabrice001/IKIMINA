@@ -3,6 +3,8 @@ import {
   Upload,
   FileSpreadsheet,
   Download,
+  Printer,
+  Sheet,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -14,6 +16,7 @@ import {
   formatDate,
   formatPaymentMethod,
   downloadCsv,
+  downloadExcel,
   getStatusBadgeClass,
 } from '../utils/cooperative';
 
@@ -73,7 +76,12 @@ function parseStatementText(text, sourceLabel) {
   const tabCount = (sample.match(/\t/g) || []).length;
   const delimiter = tabCount > commaCount && tabCount > semiCount ? '\t' : semiCount > commaCount ? ';' : ',';
 
-  const headers = parseDelimitedLine(rawLines[0], delimiter).map((h) => h.toLowerCase());
+  const headerCandidates = rawLines.slice(0, Math.min(20, rawLines.length)).map((line) => parseDelimitedLine(line, delimiter).map((h) => h.toLowerCase()));
+  const headerRowIndex = headerCandidates.findIndex((candidate) =>
+    candidate.some((h) => /amount|value|credit|debit|paid|deposit|withdraw|inflow|outflow/.test(h))
+  );
+  if (headerRowIndex < 0) throw new Error('Could not identify a transaction header. Include columns for date, reference, amount, credit, or debit.');
+  const headers = headerCandidates[headerRowIndex];
 
   const findCol = (keywords) => headers.findIndex((h) => keywords.some((k) => h.includes(k)));
   const refIdx = findCol(['ref', 'txid', 'transaction id', 'receipt', 'id', 'code']);
@@ -85,7 +93,7 @@ function parseStatementText(text, sourceLabel) {
   const channelIdx = findCol(['channel', 'provider', 'method', 'source', 'type']);
 
   const rows = [];
-  for (let i = 1; i < rawLines.length; i += 1) {
+  for (let i = headerRowIndex + 1; i < rawLines.length; i += 1) {
     const cols = parseDelimitedLine(rawLines[i], delimiter);
     if (cols.every((c) => !c)) continue;
 
@@ -304,9 +312,7 @@ export default function ReconciliationView({ systemTransactions = [], onNotify }
 
   const handleExportReport = () => {
     if (comparison.length === 0) return;
-    downloadCsv(
-      `reconciliation_report_${new Date().toISOString().slice(0, 10)}.csv`,
-      [
+    const headers = [
         'Status',
         'Statement Ref',
         'Statement Date',
@@ -316,8 +322,8 @@ export default function ReconciliationView({ systemTransactions = [], onNotify }
         'System Date',
         'System Amount (RWF)',
         'Variance (RWF)',
-      ],
-      comparison.map((r) => [
+      ];
+    const rows = comparison.map((r) => [
         r.status,
         r.statement?.reference || '',
         r.statement?.date || '',
@@ -327,8 +333,8 @@ export default function ReconciliationView({ systemTransactions = [], onNotify }
         r.system?.date ? r.system.date.slice(0, 10) : '',
         r.system?.amount ?? '',
         r.variance,
-      ])
-    );
+      ]);
+    downloadCsv(`reconciliation_report_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
     if (onNotify) onNotify('Reconciliation report exported as CSV.', 'success');
   };
 
@@ -367,14 +373,17 @@ export default function ReconciliationView({ systemTransactions = [], onNotify }
             <span>Sample Bank CSV</span>
           </button>
           {comparison.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleExportReport}
-            >
+            <>
+            <button type="button" className="btn btn-primary" onClick={handleExportReport}>
               <Download size={15} />
-              <span>Export Report</span>
+              <span>Export CSV</span>
             </button>
+            <button type="button" className="btn btn-secondary" onClick={() => {
+              const headers = ['Status', 'Statement Ref', 'Statement Date', 'Statement Amount (RWF)', 'System Ref', 'System Member', 'System Date', 'System Amount (RWF)', 'Variance (RWF)'];
+              downloadExcel(`reconciliation_report_${new Date().toISOString().slice(0, 10)}.xls`, headers, comparison.map((r) => [r.status, r.statement?.reference || '', r.statement?.date || '', r.statement?.amount ?? '', r.system?.reference || '', r.system?.memberName || '', r.system?.date ? r.system.date.slice(0, 10) : '', r.system?.amount ?? '', r.variance]));
+            }}><Sheet size={15} /><span>Export Excel</span></button>
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}><Printer size={15} /><span>Print</span></button>
+            </>
           )}
         </div>
       </div>

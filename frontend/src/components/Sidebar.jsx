@@ -13,6 +13,12 @@ import {
   PlusSquare,
   UserPlus,
   MoreVertical,
+  Landmark,
+  MessageCircle,
+  Sun,
+  Moon,
+  Monitor,
+  LogOut,
 } from 'lucide-react';
 import ikiminaLogo from '../images/Ikimina Logo.jpeg';
 import { getInitials, getRoleLabel, isAdminOrChief } from '../utils/cooperative';
@@ -27,10 +33,17 @@ export default function Sidebar({
   pendingCounts = {},
   sidebarWidth = 248,
   onResizeWidth,
+  theme = 'light',
+  themeMode = theme,
+  onSetThemeMode,
+  onOpenChat,
+  onLogout,
 }) {
   const user = currentUser || { fullName: 'Member', role: 'ROLE_MEMBER' };
   const role = user.role || 'ROLE_MEMBER';
   const [resizing, setResizing] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const startXRef = useRef(0);
   const startWidthRef = useRef(sidebarWidth);
 
@@ -63,9 +76,26 @@ export default function Sidebar({
   };
 
   const handleSelect = (tab) => {
+    setProfileMenuOpen(false);
     onTabChange(tab);
     if (onCloseMobile) onCloseMobile();
   };
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const closeOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) setProfileMenuOpen(false);
+    };
+    const closeEscape = (event) => {
+      if (event.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', closeOutside);
+    document.addEventListener('keydown', closeEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('keydown', closeEscape);
+    };
+  }, [profileMenuOpen]);
 
   const renderItem = (id, label, Icon, badge = null, matchTabs = []) => {
     const active = currentTab === id || matchTabs.includes(currentTab);
@@ -144,6 +174,31 @@ export default function Sidebar({
         </div>
 
         {/* Bottom Profile with three-dots menu to open corresponding Settings */}
+        <div className="sidebar-footer-wrap" ref={profileMenuRef}>
+        {profileMenuOpen && (
+          <div className="profile-actions-menu" role="menu" aria-label="Profile menu">
+            <button type="button" className="profile-menu-item" role="menuitem" onClick={() => handleSelect('settings')}>
+              <Settings size={15} /><span>Settings</span>
+            </button>
+            <button type="button" className="profile-menu-item" role="menuitem" onClick={() => handleSelect('settings')}>
+              <Landmark size={15} /><span>Money accounts</span>
+            </button>
+            <button type="button" className="profile-menu-item" role="menuitem" onClick={() => { setProfileMenuOpen(false); onOpenChat?.(); }}>
+              <MessageCircle size={15} /><span>Chat for help</span>
+            </button>
+            <div className="profile-menu-divider" />
+            <div className="profile-menu-caption">Appearance</div>
+            <div className="appearance-picker" role="group" aria-label="Appearance">
+              <button type="button" className={themeMode === 'system' ? 'selected' : ''} onClick={() => onSetThemeMode?.('system')}><Monitor size={13} /><span>System</span></button>
+              <button type="button" className={themeMode === 'light' ? 'selected' : ''} onClick={() => onSetThemeMode?.('light')}><Sun size={13} /><span>Light</span></button>
+              <button type="button" className={themeMode === 'dark' ? 'selected' : ''} onClick={() => onSetThemeMode?.('dark')}><Moon size={13} /><span>Dark</span></button>
+            </div>
+            <div className="profile-menu-divider" />
+            <button type="button" className="profile-menu-item" role="menuitem" onClick={() => { setProfileMenuOpen(false); onLogout?.(); }}>
+              <LogOut size={15} /><span>Log out</span>
+            </button>
+          </div>
+        )}
         <div className="sidebar-footer">
           <div className="sidebar-avatar">{getInitials(user.fullName)}</div>
           <div className="sidebar-user-meta">
@@ -153,12 +208,14 @@ export default function Sidebar({
           <button
             type="button"
             className="sidebar-footer-btn"
-            onClick={() => handleSelect('settings')}
-            title="Account & Notification Settings"
-            aria-label="Open settings"
+            onClick={() => setProfileMenuOpen((open) => !open)}
+            title="Profile menu"
+            aria-label="Open profile menu"
+            aria-expanded={profileMenuOpen}
           >
             <MoreVertical size={16} />
           </button>
+        </div>
         </div>
 
         {/* Draggable Sidebar Width Resize Handle */}

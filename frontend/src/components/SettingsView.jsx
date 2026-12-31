@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { memberAPI, notificationsAPI } from '../services/api';
 import { getRoleLabel, isAdminOrChief } from '../utils/cooperative';
+import { NOTIFICATION_CONTACTS } from '../data/mockData';
 
 export default function SettingsView({
   currentUser,
@@ -130,7 +131,7 @@ export default function SettingsView({
               <div>
                 <div className="card-title">Real-Time Notification Channels</div>
                 <div className="card-subtitle">
-                  Connect live WebSocket alerts to your logged-in Email and WhatsApp number.
+                  System notification delivery is routed to the cooperative contacts below.
                 </div>
               </div>
               <span className={`badge ${wsConnected ? 'badge-success' : 'badge-neutral'}`}>
@@ -141,11 +142,11 @@ export default function SettingsView({
 
             <div className="form-grid" style={{ marginBottom: '16px' }}>
               <div className="form-group">
-                <label className="form-label">Logged-in Email (Alerts Recipient)</label>
+                <label className="form-label">System notification email</label>
                 <input
                   type="email"
                   className="form-input"
-                  value={currentUser?.email || ''}
+                  value={NOTIFICATION_CONTACTS.email}
                   disabled
                   style={{ opacity: 0.75 }}
                 />
@@ -161,11 +162,12 @@ export default function SettingsView({
                 />
               </div>
               <div className="form-group form-span-2">
-                <label className="form-label">WhatsApp Number (with country code)</label>
+                <label className="form-label">WhatsApp delivery number</label>
                 <input
                   type="tel"
                   className="form-input"
-                  value={whatsapp}
+                  value={NOTIFICATION_CONTACTS.whatsapp}
+                  disabled
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="+250 788 000 000"
                 />

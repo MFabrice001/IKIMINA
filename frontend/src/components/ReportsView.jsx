@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, Printer, Sheet } from 'lucide-react';
 import {
   formatRwf,
   formatDate,
@@ -8,6 +8,7 @@ import {
   getRoleLabel,
   getStatusBadgeClass,
   downloadCsv,
+  downloadExcel,
   isWithinTimeRange,
   calculateLoanDeadline,
   isLoanOverdue,
@@ -83,11 +84,9 @@ export default function ReportsView({
     return { totalRequested, totalProfit, pendingCount };
   }, [filteredCredits]);
 
-  const exportTransactions = () => {
-    downloadCsv(
-      `ikimina_transactions_${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Date', 'Reference', 'Member', 'Category', 'Direction', 'Channel', 'Amount (RWF)', 'Status', 'Description'],
-      filteredTx.map((t) => [
+  const exportTransactions = (format = 'csv') => {
+    const headers = ['Date', 'Reference', 'Member', 'Category', 'Direction', 'Channel', 'Amount (RWF)', 'Status', 'Description'];
+    const rows = filteredTx.map((t) => [
         t.date ? t.date.slice(0, 10) : '',
         t.reference,
         t.memberName,
@@ -97,16 +96,16 @@ export default function ReportsView({
         t.amount,
         t.status,
         t.description,
-      ])
-    );
+      ]);
+    const base = `ikimina_transactions_${new Date().toISOString().slice(0, 10)}`;
+    if (format === 'excel') downloadExcel(`${base}.xls`, headers, rows);
+    else downloadCsv(`${base}.csv`, headers, rows);
     if (onNotify) onNotify('Transactions report exported as CSV.', 'success');
   };
 
-  const exportCredits = () => {
-    downloadCsv(
-      `ikimina_credit_requests_${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Loan ID', 'Member', 'Applied Date', 'Deadline', 'Purpose', 'Amount Requested (RWF)', 'Profit (RWF)', 'Total Repayable (RWF)', 'Repaid (RWF)', 'Status'],
-      filteredCredits.map((l) => {
+  const exportCredits = (format = 'csv') => {
+    const headers = ['Loan ID', 'Member', 'Applied Date', 'Deadline', 'Purpose', 'Amount Requested (RWF)', 'Profit (RWF)', 'Total Repayable (RWF)', 'Repaid (RWF)', 'Status', 'Approved By'];
+    const rows = filteredCredits.map((l) => {
         const due = calculateLoanDeadline(l);
         return [
           `LOAN-${l.id}`,
@@ -119,9 +118,12 @@ export default function ReportsView({
           l.totalRepayable || l.principalAmount * (1 + (policy?.interestRatePercent || 5) / 100),
           l.amountRepaid || 0,
           l.status,
+          l.reviewedBy || '',
         ];
-      })
-    );
+      });
+    const base = `ikimina_credit_requests_${new Date().toISOString().slice(0, 10)}`;
+    if (format === 'excel') downloadExcel(`${base}.xls`, headers, rows);
+    else downloadCsv(`${base}.csv`, headers, rows);
     if (onNotify) onNotify('Credit requests report exported as CSV.', 'success');
   };
 
@@ -161,26 +163,28 @@ export default function ReportsView({
           </div>
 
           {section === 'TRANSACTIONS' && (
-            <button type="button" className="btn btn-primary" onClick={exportTransactions}>
+            <>
+            <button type="button" className="btn btn-primary" onClick={() => exportTransactions('csv')}>
               <Download size={15} />
               <span>Export CSV</span>
             </button>
+            <button type="button" className="btn btn-secondary" onClick={() => exportTransactions('excel')}><Sheet size={15} /><span>Export Excel</span></button>
+            </>
           )}
           {section === 'CREDITS' && (
-            <button type="button" className="btn btn-primary" onClick={exportCredits}>
+            <>
+            <button type="button" className="btn btn-primary" onClick={() => exportCredits('csv')}>
               <Download size={15} />
-              <span>Export Credit Report</span>
+              <span>Export CSV</span>
             </button>
+            <button type="button" className="btn btn-secondary" onClick={() => exportCredits('excel')}><Sheet size={15} /><span>Export Excel</span></button>
+            </>
           )}
           {section === 'AUDIT' && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                downloadCsv(
-                  `ikimina_audit_log_${new Date().toISOString().slice(0, 10)}.csv`,
-                  ['ID', 'Timestamp', 'Event Type', 'Actor Email', 'Role', 'Summary', 'Reference', 'Status'],
-                  auditLogs.map((a) => [
+            <>
+            <button type="button" className="btn btn-primary" onClick={() => {
+                const headers = ['ID', 'Timestamp', 'Event Type', 'Actor Email', 'Role', 'Summary', 'Reference', 'Status'];
+                const rows = auditLogs.map((a) => [
                     a.id,
                     a.timestamp,
                     a.eventType,
@@ -189,15 +193,22 @@ export default function ReportsView({
                     a.actionSummary,
                     a.entityReference || '',
                     a.regulatoryStatus,
-                  ])
-                );
+                  ]);
+                downloadCsv(`ikimina_audit_log_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
                 if (onNotify) onNotify('Audit log exported as CSV.', 'success');
               }}
             >
               <Download size={15} />
               <span>Export Audit CSV</span>
             </button>
+            <button type="button" className="btn btn-secondary" onClick={() => {
+              const headers = ['ID', 'Timestamp', 'Event Type', 'Actor Email', 'Role', 'Summary', 'Reference', 'Status'];
+              downloadExcel(`ikimina_audit_log_${new Date().toISOString().slice(0, 10)}.xls`, headers, auditLogs.map((a) => [a.id, a.timestamp, a.eventType, a.actorEmail, a.actorRole, a.actionSummary, a.entityReference || '', a.regulatoryStatus]));
+              if (onNotify) onNotify('Audit log exported as Excel.', 'success');
+            }}><Sheet size={15} /><span>Export Excel</span></button>
+            </>
           )}
+          <button type="button" className="btn btn-secondary" onClick={() => window.print()}><Printer size={15} /><span>Print report</span></button>
         </div>
       </div>
 

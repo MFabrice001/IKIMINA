@@ -416,6 +416,94 @@ textarea {
   gap: 10px;
 }
 
+.sidebar-footer-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.profile-actions-menu {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% - 2px);
+  width: min(252px, calc(100vw - 28px));
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--bg-card);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.24);
+  z-index: 240;
+}
+
+.profile-menu-item {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.profile-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+.profile-menu-item svg {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.profile-menu-divider {
+  height: 1px;
+  margin: 7px 2px;
+  background: var(--border);
+}
+
+.profile-menu-caption {
+  padding: 3px 8px 6px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.appearance-picker {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--bg-hover);
+}
+
+.appearance-picker button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.69rem;
+  cursor: pointer;
+}
+
+.appearance-picker button.selected {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
 .sidebar-avatar {
   width: 32px;
   height: 32px;

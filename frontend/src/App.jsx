@@ -23,7 +23,14 @@ import {
 } from './utils/cooperative';
 
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('ikimina_theme') || 'light');
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('ikimina_theme_mode') || localStorage.getItem('ikimina_theme') || 'light');
+  const [theme, setTheme] = useState(() => {
+    const savedMode = localStorage.getItem('ikimina_theme_mode') || localStorage.getItem('ikimina_theme') || 'light';
+    return savedMode === 'system'
+      ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : savedMode;
+  });
+  const [chatOpenSignal, setChatOpenSignal] = useState(0);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = parseInt(localStorage.getItem('ikimina_sidebar_width') || '248', 10);
     return Number.isNaN(saved) ? 248 : Math.min(420, Math.max(200, saved));
@@ -74,6 +81,29 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('ikimina_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('ikimina_theme_mode', themeMode);
+    if (themeMode !== 'system') return undefined;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme = (event) => setTheme(event.matches ? 'dark' : 'light');
+    syncTheme(media);
+    media.addEventListener?.('change', syncTheme);
+    return () => media.removeEventListener?.('change', syncTheme);
+  }, [themeMode]);
+
+  const handleSetThemeMode = (mode) => {
+    setThemeMode(mode);
+    if (mode === 'system') setTheme(window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    else setTheme(mode);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('ikimina_token');
+    localStorage.removeItem('ikimina_user');
+    setCurrentUser(DEFAULT_USERS[2]);
+    setCurrentTab('dashboard');
+  };
 
   useEffect(() => {
     localStorage.setItem('ikimina_sidebar_width', String(sidebarWidth));
@@ -399,6 +429,11 @@ export default function App() {
         pendingCounts={pendingCounts}
         sidebarWidth={sidebarWidth}
         onResizeWidth={setSidebarWidth}
+        theme={theme}
+        themeMode={themeMode}
+        onSetThemeMode={handleSetThemeMode}
+        onOpenChat={() => setChatOpenSignal((value) => value + 1)}
+        onLogout={handleLogout}
       />
 
       <div className="main-area">
@@ -416,7 +451,7 @@ export default function App() {
           }}
           unreadNotificationsCount={unreadCount}
           theme={theme}
-          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleTheme={() => handleSetThemeMode(theme === 'dark' ? 'light' : 'dark')}
           wsConnected={wsConnected}
           availableUsers={members}
         />
@@ -442,7 +477,7 @@ export default function App() {
                 setMembers((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
               }}
               theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={() => handleSetThemeMode(theme === 'dark' ? 'light' : 'dark')}
               wsConnected={wsConnected}
               onSendLocalTestNotification={sendLocalTestNotification}
               policy={policy}
@@ -487,6 +522,7 @@ export default function App() {
             />
           ) : userRole === 'ROLE_ACCOUNTANT' ? (
             <AccountantRoleView
+              currentUser={currentUser}
               currentTab={currentTab}
               onTabChange={setCurrentTab}
               members={members}
@@ -509,7 +545,7 @@ export default function App() {
               auditLogs={auditLogs}
               policy={policy}
               theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onToggleTheme={() => handleSetThemeMode(theme === 'dark' ? 'light' : 'dark')}
               onRefresh={loadWorkspaceData}
               onLocalUpdate={handleLocalUpdate}
               onNotify={notify}
@@ -525,6 +561,7 @@ export default function App() {
         loans={loans}
         repayments={repayments}
         policy={policy}
+        openSignal={chatOpenSignal}
       />
 
       {toasts.length > 0 && (

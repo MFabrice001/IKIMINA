@@ -623,6 +623,7 @@ export default function MemberRoleView({
                     <th className="col-num">Total Repayable</th>
                     <th className="col-num">Repaid</th>
                     <th>Status</th>
+                    <th>Approved by</th>
                     <th className="col-num">Action</th>
                   </tr>
                 </thead>
@@ -657,6 +658,7 @@ export default function MemberRoleView({
                             {l.status.replace('_', ' ')}
                           </span>
                         </td>
+                        <td>{l.reviewedBy || '—'}</td>
                         <td className="col-num">
                           {l.status === 'DISBURSED' && remaining > 0 ? (
                             <button

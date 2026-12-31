@@ -37,6 +37,7 @@ export default function AIChatAssistant({
   loans = [],
   repayments = [],
   policy,
+  openSignal = 0,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -48,6 +49,10 @@ export default function AIChatAssistant({
 
   const endRef = useRef(null);
   const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    if (openSignal > 0) setIsOpen(true);
+  }, [openSignal]);
 
   const activeUser = currentUser || { fullName: 'Member', role: 'ROLE_MEMBER', sharesBalance: 0, socialFundBalance: 0 };
   const staff = isStaffRole(activeUser.role);

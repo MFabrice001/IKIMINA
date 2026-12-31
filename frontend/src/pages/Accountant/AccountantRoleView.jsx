@@ -242,7 +242,7 @@ export default function AccountantRoleView({
                   ...l,
                   status,
                   reviewNote,
-                  reviewedBy: 'accountant@ikimina.rw',
+                  reviewedBy: currentUser?.email || 'accountant@ikimina.rw',
                   reviewedDate: new Date().toISOString(),
                   disbursedDate: status === 'DISBURSED' ? new Date().toISOString() : l.disbursedDate,
                 }
