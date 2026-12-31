@@ -31,6 +31,12 @@ public class NotificationDispatchService {
     @Value("${spring.mail.username:noreply@ikimina.rw}")
     private String mailFrom;
 
+    @Value("${notification.email.to:realfabrice20@gmail.com}")
+    private String notificationEmailTo;
+
+    @Value("${notification.whatsapp.to:0788205421}")
+    private String notificationWhatsappTo;
+
     @Value("${whatsapp.api.url:}")
     private String whatsappApiUrl;
 
@@ -125,7 +131,7 @@ public class NotificationDispatchService {
         try {
             SimpleMailMessage mail = new SimpleMailMessage();
             mail.setFrom(mailFrom);
-            mail.setTo(user.getEmail());
+            mail.setTo(notificationEmailTo == null || notificationEmailTo.isBlank() ? user.getEmail() : notificationEmailTo);
             mail.setSubject("[IKIMINA] " + title);
             mail.setText(message + "\n\n— IKIMINA Cooperative Banking");
             mailSender.send(mail);
@@ -137,7 +143,8 @@ public class NotificationDispatchService {
 
     private String sendWhatsapp(User user, String title, String message) {
         if (!user.isWhatsappNotificationsEnabled()) return "DISABLED_BY_USER";
-        String targetPhone = user.getWhatsappNumber();
+        String targetPhone = notificationWhatsappTo == null || notificationWhatsappTo.isBlank()
+                ? user.getWhatsappNumber() : notificationWhatsappTo;
         if (targetPhone == null || targetPhone.isBlank()) return "NO_NUMBER";
         if (whatsappApiUrl == null || whatsappApiUrl.isBlank() || whatsappApiToken == null || whatsappApiToken.isBlank()) {
             return "NOT_CONFIGURED";
@@ -149,6 +156,7 @@ public class NotificationDispatchService {
             headers.setBearerAuth(whatsappApiToken);
 
             String normalizedPhone = targetPhone.replaceAll("[^0-9]", "");
+            if (normalizedPhone.startsWith("0")) normalizedPhone = "250" + normalizedPhone.substring(1);
             Map<String, Object> body = new HashMap<>();
             body.put("messaging_product", "whatsapp");
             body.put("to", normalizedPhone);
